@@ -1,23 +1,41 @@
-# Node
-node_modules/
+# Dependencies
+**/node_modules/
+**/.venv/
 
 # Python
-venv/
-__pycache__/
-*.pyc
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
 
 # Environment
-.env
+**/.env
+
+# Logs
+*.log
+logs/
 
 # Build
 dist/
 build/
 
-# VS Code
+# Coverage
+.coverage
+htmlcov/
+
+# AI weights
+ai-service/models/
+
+# IDE
 .vscode/
+.idea/
 
-# macOS
+# OS
 .DS_Store
+Thumbs.db
 
-# Logs
-*.log
+# Misc
+tmp/
+temp/
+
+ai-service/.venv/
