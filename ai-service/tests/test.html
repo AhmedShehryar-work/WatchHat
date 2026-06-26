@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<body>
+
+<video id="video" autoplay playsinline width="500"></video>
+
+<br><br>
+
+<button onclick="capture()">
+Capture
+</button>
+
+<script>
+
+const video=document.getElementById("video");
+
+navigator.mediaDevices
+.getUserMedia({video:true})
+.then(stream=>{
+video.srcObject=stream;
+});
+
+function capture(){
+
+const canvas=document.createElement("canvas");
+
+canvas.width=video.videoWidth;
+canvas.height=video.videoHeight;
+
+canvas
+.getContext("2d")
+.drawImage(video,0,0);
+
+canvas.toBlob(async blob=>{
+
+const fd=new FormData();
+
+fd.append("file",blob,"frame.jpg");
+
+const res=await fetch(
+"http://127.0.0.1:8000/recognition/test",
+{
+method:"POST",
+body:fd
+}
+);
+
+console.log(await res.json());
+
+},"image/jpeg");
+
+}
+
+</script>
+
+</body>
+</html>
