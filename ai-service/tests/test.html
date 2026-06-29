@@ -1,57 +1,124 @@
 <!DOCTYPE html>
 <html>
+
 <body>
 
-<video id="video" autoplay playsinline width="500"></video>
+    <video id="video" autoplay playsinline width="500"></video>
 
-<br><br>
+    <br><br>
 
-<button onclick="capture()">
-Capture
-</button>
+    <button onclick="enroll()">
+        Signup
+    </button>
 
-<script>
+    <button onclick="verify()">
+        Login
+    </button>
 
-const video=document.getElementById("video");
+    <pre id="output"></pre>
 
-navigator.mediaDevices
-.getUserMedia({video:true})
-.then(stream=>{
-video.srcObject=stream;
-});
+    <script>
 
-function capture(){
+        const video = document.getElementById("video");
+        const output = document.getElementById("output");
 
-const canvas=document.createElement("canvas");
+        let savedEmbedding = null;
 
-canvas.width=video.videoWidth;
-canvas.height=video.videoHeight;
+        navigator.mediaDevices
+            .getUserMedia({ video: true })
+            .then(stream => {
+                video.srcObject = stream;
+            });
 
-canvas
-.getContext("2d")
-.drawImage(video,0,0);
+        async function captureBlob() {
 
-canvas.toBlob(async blob=>{
+            const canvas = document.createElement("canvas");
 
-const fd=new FormData();
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
 
-fd.append("file",blob,"frame.jpg");
+            canvas
+                .getContext("2d")
+                .drawImage(video, 0, 0);
 
-const res=await fetch(
-"http://127.0.0.1:8000/recognition/test",
-{
-method:"POST",
-body:fd
-}
-);
+            return await new Promise(resolve => {
+                canvas.toBlob(resolve, "image/jpeg");
+            });
 
-console.log(await res.json());
+        }
 
-},"image/jpeg");
+        async function enroll() {
 
-}
+            const blob = await captureBlob();
 
-</script>
+            const fd = new FormData();
+
+            fd.append("file", blob, "frame.jpg");
+
+            const res = await fetch(
+                "http://127.0.0.1:8000/recognition/enroll",
+                {
+                    method: "POST",
+                    body: fd
+                }
+            );
+
+            const data = await res.json();
+
+            console.log(data);
+
+            if (!data.success) {
+                output.textContent = JSON.stringify(data, null, 2);
+                return;
+            }
+
+            savedEmbedding = data.embedding;
+
+            output.textContent =
+                "===== ENROLL =====\n\n" +
+                "Embedding Length: " + savedEmbedding.length +
+                "\n\n" +
+                JSON.stringify(data, null, 2);
+
+        }
+
+        async function verify() {
+
+            if (!savedEmbedding) {
+                alert("Please signup first.");
+                return;
+            }
+
+            const blob = await captureBlob();
+
+            const fd = new FormData();
+
+            fd.append("file", blob, "frame.jpg");
+            fd.append(
+                "embedding_json",
+                JSON.stringify(savedEmbedding)
+            );
+
+            const res = await fetch(
+                "http://127.0.0.1:8000/recognition/verify",
+                {
+                    method: "POST",
+                    body: fd
+                }
+            );
+
+            const data = await res.json();
+
+            console.log(data);
+
+            output.textContent =
+                "===== VERIFY =====\n\n" +
+                JSON.stringify(data, null, 2);
+
+        }
+
+    </script>
 
 </body>
+
 </html>

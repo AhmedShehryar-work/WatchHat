@@ -46,6 +46,7 @@ class FaceRecognizer:
                 "success": False,
                 "message": "No face detected"
             }
+            
 
         face = self.get_largest_face(faces)
 
@@ -60,4 +61,32 @@ class FaceRecognizer:
             "bbox": face.bbox.astype(int).tolist(),
             "embedding": embedding.tolist(),
             "score": float(face.det_score)
+        }
+    
+    def verify(self, image: np.ndarray, stored_embedding: np.ndarray):
+
+        faces = self.detect_faces(image)
+
+        if len(faces) == 0:
+            return {
+                "success": False,
+                "message": "No face detected"
+            }
+
+        face = self.get_largest_face(faces)
+
+        current_embedding = self.get_embedding(face)
+
+        similarity = np.dot(
+            current_embedding,
+            stored_embedding
+        ) / (
+            np.linalg.norm(current_embedding) *
+            np.linalg.norm(stored_embedding)
+        )
+
+        return {
+            "success": True,
+            "similarity": float(similarity),
+            "matched": bool(similarity >= 0.65)
         }

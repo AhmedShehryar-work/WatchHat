@@ -1,5 +1,6 @@
-from fastapi import APIRouter, File, UploadFile
+from fastapi import APIRouter, File, UploadFile, Form
 import cv2
+import json
 import numpy as np
 
 from app.services.recognizer import FaceRecognizer
@@ -10,8 +11,9 @@ router = APIRouter(
 )
 
 
-@router.post("/test")
-async def test(file: UploadFile = File(...)):
+@router.post("/enroll")
+async def enroll(file: UploadFile = File(...)):
+
     recognizer = FaceRecognizer()
 
     data = await file.read()
@@ -22,3 +24,29 @@ async def test(file: UploadFile = File(...)):
     )
 
     return recognizer.recognize(image)
+
+
+@router.post("/verify")
+async def verify(
+    file: UploadFile = File(...),
+    embedding_json: str = Form(...)
+):
+
+    recognizer = FaceRecognizer()
+
+    data = await file.read()
+
+    image = cv2.imdecode(
+        np.frombuffer(data, np.uint8),
+        cv2.IMREAD_COLOR
+    )
+
+    embedding = np.array(
+        json.loads(embedding_json),
+        dtype=np.float32
+    )
+
+    return recognizer.verify(
+        image,
+        embedding
+    )
