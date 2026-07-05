@@ -1,124 +1,335 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Face Authentication Demo</title>
 
+    <style>
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+            font-family:Arial,Helvetica,sans-serif;
+        }
+
+        body{
+            background:#eef2f7;
+            min-height:100vh;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            padding:30px;
+        }
+
+        .container{
+            width:1100px;
+            display:flex;
+            gap:30px;
+        }
+
+        .camera{
+            flex:1;
+            background:white;
+            padding:25px;
+            border-radius:15px;
+            box-shadow:0 10px 30px rgba(0,0,0,.1);
+        }
+
+        video{
+            width:100%;
+            border-radius:12px;
+            background:black;
+        }
+
+        .right{
+            width:380px;
+            display:flex;
+            flex-direction:column;
+            gap:20px;
+        }
+
+        .card{
+            background:white;
+            border-radius:15px;
+            padding:20px;
+            box-shadow:0 10px 30px rgba(0,0,0,.1);
+        }
+
+        h2{
+            margin-bottom:15px;
+        }
+
+        input{
+            width:100%;
+            padding:12px;
+            border:1px solid #ccc;
+            border-radius:8px;
+            margin-bottom:12px;
+        }
+
+        button{
+            width:100%;
+            padding:12px;
+            border:none;
+            border-radius:8px;
+            background:#2563eb;
+            color:white;
+            cursor:pointer;
+            font-size:16px;
+        }
+
+        button:hover{
+            background:#1d4ed8;
+        }
+
+        pre{
+            margin-top:20px;
+            background:#111827;
+            color:#22c55e;
+            padding:15px;
+            border-radius:10px;
+            overflow:auto;
+            height:250px;
+        }
+    </style>
+</head>
 <body>
 
-    <video id="video" autoplay playsinline width="500"></video>
+<div class="container">
 
-    <br><br>
+    <div class="camera">
 
-    <button onclick="enroll()">
-        Signup
-    </button>
+        <h2>Camera</h2>
 
-    <button onclick="verify()">
-        Login
-    </button>
+        <video
+            id="video"
+            autoplay
+            playsinline>
+        </video>
 
-    <pre id="output"></pre>
+        <pre id="output"></pre>
 
-    <script>
+    </div>
 
-        const video = document.getElementById("video");
-        const output = document.getElementById("output");
+    <div class="right">
 
-        let savedEmbedding = null;
+        <div class="card">
 
-        navigator.mediaDevices
-            .getUserMedia({ video: true })
-            .then(stream => {
-                video.srcObject = stream;
-            });
+            <h2>Organization</h2>
 
-        async function captureBlob() {
+            <input
+                id="orgId"
+                placeholder="Organization UUID">
 
-            const canvas = document.createElement("canvas");
+            <input
+                id="plan"
+                placeholder="Plan"
+                value="free">
 
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
+        </div>
 
-            canvas
-                .getContext("2d")
-                .drawImage(video, 0, 0);
+        <div class="card">
 
-            return await new Promise(resolve => {
-                canvas.toBlob(resolve, "image/jpeg");
-            });
+            <h2>Signup</h2>
 
-        }
+            <input
+                id="signupUsername"
+                placeholder="Username">
 
-        async function enroll() {
+            <button onclick="signup()">
+                Signup With Face
+            </button>
 
-            const blob = await captureBlob();
+        </div>
 
-            const fd = new FormData();
+        <div class="card">
 
-            fd.append("file", blob, "frame.jpg");
+            <h2>Login</h2>
 
-            const res = await fetch(
-                "http://127.0.0.1:8000/recognition/enroll",
-                {
-                    method: "POST",
-                    body: fd
-                }
-            );
+            <input
+                id="loginUsername"
+                placeholder="Username">
 
-            const data = await res.json();
+            <button onclick="login()">
+                Login With Face
+            </button>
 
-            console.log(data);
+        </div>
 
-            if (!data.success) {
-                output.textContent = JSON.stringify(data, null, 2);
-                return;
+    </div>
+
+</div>
+
+<script>
+
+const API = "http://localhost:5000/api";
+
+const video = document.getElementById("video");
+const output = document.getElementById("output");
+
+// Demo storage only
+const users = {};
+
+navigator.mediaDevices.getUserMedia({
+    video: true
+})
+.then(stream => {
+    video.srcObject = stream;
+});
+
+async function captureBlob() {
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    canvas
+        .getContext("2d")
+        .drawImage(video, 0, 0);
+
+    return new Promise(resolve => {
+        canvas.toBlob(resolve, "image/jpeg", 0.95);
+    });
+
+}
+
+async function signup() {
+
+    const username =
+        document.getElementById("signupUsername").value.trim();
+
+    const orgId =
+        document.getElementById("orgId").value.trim();
+
+    const plan =
+        document.getElementById("plan").value.trim();
+
+    if (!username) {
+        alert("Enter username");
+        return;
+    }
+
+    if (!orgId) {
+        alert("Enter Organization ID");
+        return;
+    }
+
+    const blob = await captureBlob();
+
+    const fd = new FormData();
+
+    fd.append("file", blob, "frame.jpg");
+    fd.append("orgId", orgId);
+    fd.append("plan", plan);
+
+    try {
+
+        const res = await fetch(
+            API + "/recognition/enroll",
+            {
+                method: "POST",
+                body: fd
             }
+        );
 
-            savedEmbedding = data.embedding;
+        const data = await res.json();
+
+        console.log(data);
+
+        if (data.success) {
+
+            users[username] = data.faceid;
 
             output.textContent =
-                "===== ENROLL =====\n\n" +
-                "Embedding Length: " + savedEmbedding.length +
-                "\n\n" +
+`Signup Successful
+
+Username: ${username}
+
+Face ID:
+${data.faceid}`;
+
+        } else {
+
+            output.textContent =
                 JSON.stringify(data, null, 2);
 
         }
 
-        async function verify() {
+    } catch (err) {
 
-            if (!savedEmbedding) {
-                alert("Please signup first.");
-                return;
+        console.error(err);
+        output.textContent = err.message;
+
+    }
+
+}
+
+async function login() {
+
+    const username =
+        document.getElementById("loginUsername").value.trim();
+
+    const orgId =
+        document.getElementById("orgId").value.trim();
+
+    const plan =
+        document.getElementById("plan").value.trim();
+
+    if (!username) {
+        alert("Enter username");
+        return;
+    }
+
+    if (!orgId) {
+        alert("Enter Organization ID");
+        return;
+    }
+
+    const faceid = users[username];
+
+    if (!faceid) {
+        alert("User not enrolled.");
+        return;
+    }
+
+    const blob = await captureBlob();
+
+    const fd = new FormData();
+
+    fd.append("file", blob, "frame.jpg");
+    fd.append("faceid", faceid);
+    fd.append("orgId", orgId);
+    fd.append("plan", plan);
+
+    try {
+
+        const res = await fetch(
+            API + "/recognition/verify",
+            {
+                method: "POST",
+                body: fd
             }
+        );
 
-            const blob = await captureBlob();
+        const data = await res.json();
 
-            const fd = new FormData();
+        console.log(data);
 
-            fd.append("file", blob, "frame.jpg");
-            fd.append(
-                "embedding_json",
-                JSON.stringify(savedEmbedding)
-            );
+        output.textContent =
+            JSON.stringify(data, null, 2);
 
-            const res = await fetch(
-                "http://127.0.0.1:8000/recognition/verify",
-                {
-                    method: "POST",
-                    body: fd
-                }
-            );
+    } catch (err) {
 
-            const data = await res.json();
+        console.error(err);
+        output.textContent = err.message;
 
-            console.log(data);
+    }
 
-            output.textContent =
-                "===== VERIFY =====\n\n" +
-                JSON.stringify(data, null, 2);
+}
 
-        }
-
-    </script>
+</script>
 
 </body>
-
 </html>
