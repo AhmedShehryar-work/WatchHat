@@ -1,12 +1,12 @@
 import cv2
 import numpy as np
 
-from app.core.model_loader import get_face_app
-
+from app.core.model_loader import get_face_app, get_spoof_detector
 
 class FaceRecognizer:
     def __init__(self):
         self.face_app = get_face_app()
+        self.spoof_detector = get_spoof_detector()
 
     def detect_faces(self, image: np.ndarray):
         return self.face_app.get(image)
@@ -50,6 +50,21 @@ class FaceRecognizer:
 
         face = self.get_largest_face(faces)
 
+        spoof = self.spoof_detector.check(
+            image,
+            face
+        )
+
+        if not spoof["success"]:
+            return spoof
+
+        if not spoof["is_live"]:
+            return {
+                "success": False,
+                "message": "Spoof detected",
+                "spoof": spoof
+            }
+
         embedding = self.get_embedding(face)
 
         print("Embedding length:", len(embedding))
@@ -74,6 +89,21 @@ class FaceRecognizer:
             }
 
         face = self.get_largest_face(faces)
+
+        spoof = self.spoof_detector.check(
+            image,
+            face
+        )
+
+        if not spoof["success"]:
+            return spoof
+
+        if not spoof["is_live"]:
+            return {
+                "success": False,
+                "message": "Spoof detected",
+                "spoof": spoof
+            }
 
         current_embedding = self.get_embedding(face)
 

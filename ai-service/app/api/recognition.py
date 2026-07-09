@@ -4,6 +4,7 @@ import json
 import numpy as np
 
 from app.services.recognizer import FaceRecognizer
+from app.core.model_loader import get_recognizer
 
 router = APIRouter(
     prefix="/recognition",
@@ -14,7 +15,7 @@ router = APIRouter(
 @router.post("/enroll")
 async def enroll(file: UploadFile = File(...)):
 
-    recognizer = FaceRecognizer()
+    recognizer = get_recognizer()
 
     data = await file.read()
 
@@ -32,7 +33,7 @@ async def verify(
     embedding_json: str = Form(...)
 ):
 
-    recognizer = FaceRecognizer()
+    recognizer = get_recognizer()
 
     data = await file.read()
 

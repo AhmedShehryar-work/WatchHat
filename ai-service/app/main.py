@@ -4,13 +4,14 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.recognition import router as recognition_router
-from app.core.model_loader import load_models
+from app.core.model_loader import load_models, initialize_services
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("Loading AI models...")
     load_models()
+    initialize_services()
     print("AI models loaded.")
     yield
     print("Shutting down AI service...")

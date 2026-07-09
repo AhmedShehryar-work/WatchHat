@@ -39,12 +39,16 @@ export const enrollFace = asyncHandler(async (req, res) => {
     let embedding;
 
     try {
-        const response = await fastApi.post(
+        const { data } = await fastApi.post(
             "/recognition/enroll",
             formData
         );
 
-        embedding = response.data.embedding;
+        if (!data.success) {
+            return res.status(400).json(data);
+        }
+
+        embedding = data.embedding;
     } catch (err) {
         console.error("FastAPI enroll failed:");
         console.dir(err.response?.data ?? err, { depth: null });
