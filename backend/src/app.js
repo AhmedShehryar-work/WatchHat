@@ -23,7 +23,7 @@ app.use(helmet({
         "script-src": ["'self'"],          // only allow JS from your server/bundle
         "style-src": ["'self'", "'unsafe-inline'"], // allow CSS from your server; inline styles if needed
         "img-src": ["'self'", "data:"],    // allow images from server + base64 images
-        "connect-src": ["'self'", "http://localhost:5500", "http://localhost:5000"], // allow API calls to your backend
+        "connect-src": ["'self'", "http://localhost:5500", "http://localhost:5000", "http://localhost:3000"], // allow API calls to your backend
         "font-src": ["'self'"],             // allow fonts from your server
         "object-src": ["'none'"],           // disable object/embed tags
         "frame-ancestors": ["'none'"],     // prevent clickjacking

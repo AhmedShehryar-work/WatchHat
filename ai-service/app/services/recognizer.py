@@ -1,6 +1,7 @@
 import cv2
 import numpy as np
 
+from app.config.settings import FACE_MATCH_THRESHOLD
 from app.core.model_loader import get_face_app, get_spoof_detector
 
 class FaceRecognizer:
@@ -39,8 +40,6 @@ class FaceRecognizer:
 
         faces = self.detect_faces(image)
 
-        print(f"Faces detected: {len(faces)}")
-
         if len(faces) == 0:
             return {
                 "success": False,
@@ -67,15 +66,12 @@ class FaceRecognizer:
 
         embedding = self.get_embedding(face)
 
-        print("Embedding length:", len(embedding))
-        print("Detection score:", face.det_score)
-        print("Bounding Box:", face.bbox)
-
         return {
             "success": True,
             "bbox": face.bbox.astype(int).tolist(),
             "embedding": embedding.tolist(),
-            "score": float(face.det_score)
+            "score": float(face.det_score),
+            "live_score": spoof["live_score"],
         }
     
     def verify(self, image: np.ndarray, stored_embedding: np.ndarray):
@@ -107,6 +103,16 @@ class FaceRecognizer:
 
         current_embedding = self.get_embedding(face)
 
+        if stored_embedding.shape != current_embedding.shape:
+            return {
+                "success": False,
+                "message": (
+                    "Stored embedding has shape "
+                    f"{stored_embedding.shape}, expected "
+                    f"{current_embedding.shape}"
+                )
+            }
+
         similarity = np.dot(
             current_embedding,
             stored_embedding
@@ -115,8 +121,15 @@ class FaceRecognizer:
             np.linalg.norm(stored_embedding)
         )
 
+        if not np.isfinite(similarity):
+            return {
+                "success": False,
+                "message": "Stored embedding is not a usable face vector"
+            }
+
         return {
             "success": True,
             "similarity": float(similarity),
-            "matched": bool(similarity >= 0.65)
+            "matched": bool(similarity >= FACE_MATCH_THRESHOLD),
+            "live_score": spoof["live_score"],
         }

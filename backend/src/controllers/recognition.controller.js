@@ -1,4 +1,4 @@
-import fastApi from "../config/fastapi.js";
+import fastApi from "../config/FastAPI.js";
 import Q from "../config/db.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
@@ -154,6 +154,10 @@ export const verifyFace = asyncHandler(async (req, res) => {
             "/recognition/verify",
             formData
         );
+
+        if (!response.data.success) {
+            return res.status(400).json(response.data);
+        }
 
         return res.status(200).json(response.data);
     } catch (err) {
