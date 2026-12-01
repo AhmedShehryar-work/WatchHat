@@ -18,13 +18,6 @@ import cv2
 import numpy as np
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(BASE_DIR))
-
-from app.core.model_loader import (  # noqa: E402
-    get_spoof_detector,
-    initialize_services,
-    load_models,
-)
 
 LIVE_MEAN_MIN = 0.85
 LIVE_MIN_EACH = 0.50
@@ -66,6 +59,14 @@ def moire(crop: np.ndarray) -> np.ndarray:
 
 
 def main() -> int:
+
+    sys.path.insert(0, str(BASE_DIR))
+
+    from app.core.model_loader import (
+        get_spoof_detector,
+        initialize_services,
+        load_models,
+    )
 
     print("Loading models...")
     load_models()

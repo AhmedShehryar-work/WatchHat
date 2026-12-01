@@ -61,11 +61,19 @@ uvicorn app.main:app --reload --port 5500
 
 ```bash
 python tests/verify_spoof.py
+python tests/verify_recognition.py
 ```
 
-Asserts that real faces are accepted (`live >= 0.5`, mean `>= 0.85`), that a
-simulated screen replay is rejected, and that non-face frames are refused.
-Exits non-zero on failure.
+`verify_spoof.py` asserts that real faces are accepted (`live >= 0.5`, mean
+`>= 0.85`), that a simulated screen replay is rejected, and that non-face
+frames are refused.
+
+`verify_recognition.py` asserts the signup/login split: signup returns the
+embedding to store, login returns only `similarity` / `matched` / `live_score`
+with no embedding and writes no files. The AI service has no database access at
+all - only `backend/` persists a face, and only on signup.
+
+Both exit non-zero on failure.
 
 ## Configuration
 

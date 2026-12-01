@@ -16,9 +16,6 @@ import urllib.request
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(BASE_DIR))
-
-from app.config.settings import SPOOF_MODEL_PATH  # noqa: E402
 
 MODEL_URL = (
     "https://raw.githubusercontent.com/minivision-ai/Silent-Face-Anti-Spoofing/"
@@ -85,6 +82,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--force", action="store_true", help="re-download even if present")
     args = parser.parse_args()
+
+    sys.path.insert(0, str(BASE_DIR))
+
+    from app.config.settings import SPOOF_MODEL_PATH
 
     dest = download(Path(SPOOF_MODEL_PATH), force=args.force)
     validate(dest)
